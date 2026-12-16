@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CarePoint Clinic</title><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon.svg"><meta name="theme-color" content="#0c3b39"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet"><style>
+:root{color-scheme:light;--bg:#eef5f4;--card:#fff;--ink:#10302f;--mute:#587371;--line:#d5e5e2;--brand:#0b7a70;--on:#fff;--side:#0c3b39;--sun:#f4b740;--bad:#b53d4b;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1a1a;--card:#122625;--ink:#e3f2ef;--mute:#93b0ac;--line:#23403e;--brand:#3cc4b3;--on:#06201d;--side:#071211;--bad:#ff8b96}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1a1a;--card:#122625;--ink:#e3f2ef;--mute:#93b0ac;--line:#23403e;--brand:#3cc4b3;--on:#06201d;--side:#071211;--bad:#ff8b96}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+nav{background:var(--side);color:#fff;padding:24px 14px}nav b{display:block;font-size:21px;font-weight:800;margin:0 10px 24px}
+nav button{display:block;width:100%;text-align:left;background:none;color:#cfe6e2;border:0;margin:4px 0}nav button[aria-current=true]{background:var(--sun);color:#10302f}
+main{padding:28px;min-width:0;max-width:1100px}h1{font-size:30px;margin:0;font-weight:800;letter-spacing:-.02em}h2{font-size:17px;margin:0 0 12px}p{margin:4px 0 20px;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px;overflow-x:auto}
+button,input,select{font:inherit;border-radius:10px;border:1px solid var(--line);padding:8px 13px;background:var(--card);color:var(--ink)}
+button{cursor:pointer;font-weight:700}button.go{background:var(--brand);color:var(--on);border-color:var(--brand)}button.no{color:var(--bad)}
+:focus-visible{outline:3px solid var(--sun)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:grid;gap:4px;color:var(--mute);font-size:13px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mute);font-weight:500;font-size:13px}
+.tag{padding:3px 10px;border-radius:99px;border:1px solid var(--brand);color:var(--brand);font-size:12px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px}.stats section{margin:0}.stats strong{font-size:28px;display:block}
+.now{background:var(--brand);color:var(--on);border:0;display:flex;gap:22px;align-items:center}.now strong{font-size:56px;line-height:1;border-right:2px dashed currentColor;padding-right:22px}
+#msg{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--sun);color:#10302f;padding:10px 18px;border-radius:12px;font-weight:700}#msg:empty{display:none}
+@media(max-width:700px){.app{display:block}nav{display:flex;overflow-x:auto;gap:6px;padding:10px}nav b{display:none}nav button{width:auto;white-space:nowrap}main{padding:16px}}
+.auth{max-width:380px;margin:8vh auto;padding:16px}.auth input,.auth button{width:100%;margin-top:8px}textarea{font:inherit}</style></head><body><div id="root"></div><div id="msg" role="status"></div><script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S,tab,sel={doctor:'',date:'',service:0},signup=false;
+const say=t=>{$('msg').textContent=t;clearTimeout(say.x);say.x=setTimeout(()=>$('msg').textContent='',3500)};
+async function api(n,b){const r=await fetch('/api/'+n,b&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error),{status:r.status});return d}
+async function load(){try{S=await api('state');render()}catch(e){if(e.status==401){S=null;auth()}else say('Cannot reach the server')}}
+async function run(n,b,m){try{S=await api(n,b);render();say(m||'Saved')}catch(e){say(e.message)}}
+const val=i=>$(i)?$(i).value:'';
+function auth(){$('root').innerHTML=`<div class="auth"><h1>CarePoint Clinic</h1><p>${signup?'Create a patient account':'Sign in to continue'}</p><section>${signup?'<input id="n" placeholder="Full name">':''}<input id="e" type="email" placeholder="Email"><input id="p" type="password" placeholder="Password"><button class="go" onclick="enter()">${signup?'Create account':'Sign in'}</button><button onclick="signup=!signup;auth()">${signup?'I have an account':'New patient? Register'}</button></section></div>`}
+async function enter(){try{await api(signup?'register':'login',{name:val('n'),email:val('e'),password:val('p')});tab='';load()}catch(e){say(e.message)}}
+function passwd(){const old=prompt('Current password');if(!old)return;const password=prompt('New password (8 characters or more)');if(password)run('password',{old,password},'Password changed')}
+async function out(){await api('logout',{});load()}
+const doc=id=>S.doctors.find(d=>d.id==id)?.name||'';
+const free=(d,date)=>S.times.filter(t=>!S.taken.some(x=>x[0]==d&&x[1]==date&&x[2]==t));
+const b=(n,id,t,c='')=>`<button class="${c}" onclick="run('${n}',{id:${id}})">${t}</button> `;
+function move(id){const a=S.a.find(x=>x.id==id),date=prompt('New date (YYYY-MM-DD)',a.date);if(!date)return;const time=prompt('Free times: '+free(a.doctor,date).join(', '),free(a.doctor,date)[0]);if(time)run('move',{id,date,time},'Appointment moved')}
+function done(id){const note=prompt('Visit summary and follow-up date','');if(note!==null)run('complete',{id,note},'Visit completed')}
+function actions(a){const r=S.me.role,desk=r=='Reception'||r=='Admin';let h='';
+ if(a.status=='Confirmed'){if(desk&&a.date==S.today)h+=b('checkin',a.id,'Check in','go');if(desk||r=='Patient')h+=`<button onclick="move(${a.id})">Reschedule</button> `+b('cancel',a.id,'Cancel','no');if(r=='Doctor')h+=b('noshow',a.id,'No-show','no')}
+ if(desk&&a.paid<a.fee&&!['Cancelled','No-show'].includes(a.status))h+=b('pay',a.id,'Record payment');
+ if(r=='Doctor'&&a.status=='Checked-in')h+=b('start',a.id,'Start visit','go');
+ if(r=='Doctor'&&a.status=='In Progress')h+=`<button class="go" onclick="done(${a.id})">Complete visit</button>`;
+ if(r=='Admin'&&a.refund=='Refund pending')h+=b('refund',a.id,'Approve refund','go');return h}
+function table(l){if(!l.length)return '<p>No appointments yet.</p>';return '<table><tr><th>Ref</th><th>Date</th><th>Patient</th><th>Doctor</th><th>Status</th><th>Payment</th><th>Actions</th></tr>'+[...l].sort((x,y)=>(x.date+x.time).localeCompare(y.date+y.time)).map(a=>`<tr><td>CP-${a.id}${a.queue?'<br><small>Queue '+a.queue+'</small>':''}</td><td>${a.date}<br>${a.time}</td><td>${esc(a.patient)}${a.note?'<br><small>'+esc(a.note)+'</small>':''}</td><td>${esc(doc(a.doctor))}<br><small>${esc(a.service)}</small></td><td><span class="tag">${a.status}</span></td><td>${a.refund||(a.paid?'Paid':'Unpaid')}<br><small>${a.fee} EGP</small></td><td>${actions(a)}</td></tr>`).join('')+'</table>'}
+const box=(h,c)=>`<section><h2>${h}</h2>${c}</section>`;
+function book(){if(!S.doctors.length)return box('Booking','No doctors yet. The admin adds them under Setup.');sel.doctor=sel.doctor||S.doctors[0].id;sel.date=sel.date||S.today;const f=free(sel.doctor,sel.date);
+ return box('Book a visit',`<div class="row">${S.me.role!='Patient'?'<label>Patient name<input id="pn"></label>':''}<label>Doctor<select onchange="pick('doctor',this.value)">${S.doctors.map(d=>`<option value="${d.id}"${d.id==sel.doctor?' selected':''}>${esc(d.name+' · '+d.specialty)}</option>`).join('')}</select></label><label>Date<input type="date" min="${S.today}" value="${sel.date}" onchange="pick('date',this.value)"></label><label>Service<select onchange="sel.service=this.value">${S.svc.map((s,i)=>`<option value="${i}"${i==sel.service?' selected':''}>${esc(s.name)} · ${s.fee} EGP</option>`).join('')}</select></label><label>Time<select id="bt">${f.map(t=>'<option>'+t+'</option>').join('')}</select></label><button class="go" onclick="send('${f.length?'book':'wait'}')">${f.length?'Confirm booking':'Join waitlist'}</button></div>`)}
+function pick(k,v){const n=val('pn');sel[k]=v;render();if($('pn'))$('pn').value=n}
+function send(n){run(n,{...sel,time:val('bt'),patient:val('pn')},n=='book'?'Booking confirmed':'Added to the waitlist')}
+function stats(){const n=s=>S.a.filter(a=>a.status==s).length;return '<div class="stats">'+[['Appointments',S.a.length],['Collected (EGP)',S.a.reduce((t,a)=>t+(a.refund=='Refunded'?0:a.paid),0)],['Completed',n('Completed')],['Cancelled',n('Cancelled')],['No-shows',n('No-show')]].map(([k,v])=>`<section>${k}<strong>${v}</strong></section>`).join('')+'</div>'+box('By doctor',S.doctors.map(d=>esc(d.name)+': '+S.a.filter(a=>a.doctor==d.id).length).join('<br>')||'No data yet.')}
+function staff(){return box('Add staff account',`<div class="row"><label>Role<select id="sr"><option>Doctor</option><option>Reception</option><option>Manager</option><option>Admin</option></select></label><label>Name<input id="n"></label><label>Specialty (doctors)<input id="sp"></label><label>Email<input id="e"></label><label>Password<input id="p" type="password"></label><button class="go" onclick="run('staff',{role:val('sr'),name:val('n'),specialty:val('sp'),email:val('e'),password:val('p')},'Account created')">Create account</button></div>`)+box('Add service',`<div class="row"><label>Name<input id="vn"></label><label>Fee (EGP)<input id="vf" type="number"></label><button class="go" onclick="run('service',{name:val('vn'),fee:val('vf')})">Add service</button></div>`)+box('Audit log',S.log.map(esc).join('<br>'))}
+const pages={Patient:{'My visits':()=>book()+box('My appointments',table(S.a))},
+Reception:{'Front desk':()=>book()+box('Appointments',table(S.a))+box('Waitlist',S.wait.map(w=>esc(w.patient+' · '+doc(w.doctor)+' · '+w.date)).join('<br>')||'Nobody waiting.')},
+Doctor:{'My schedule':()=>box('My appointments',table(S.a))},Manager:{Reports:stats},
+Admin:{Appointments:()=>book()+box('All appointments',table(S.a)),Setup:staff,Reports:stats}};
+function render(){const p=pages[S.me.role];if(!p[tab])tab=Object.keys(p)[0];
+ $('root').innerHTML=`<div class="app"><nav><b>CarePoint</b>${Object.keys(p).map(k=>`<button aria-current="${k==tab}" onclick="tab='${k}';render()">${k}</button>`).join('')}<button onclick="passwd()">Change password</button><button onclick="out()">Sign out</button></nav><main><h1>${tab}</h1><p>${esc(S.me.name)} · ${S.me.role}</p>${p[tab]()}</main></div>`}
+load();
+setInterval(()=>{if(S&&!/INPUT|SELECT/.test(document.activeElement.tagName)&&![...document.querySelectorAll('input')].some(i=>i.type!='date'&&i.value))load()},10000);
+</script></body></html>
